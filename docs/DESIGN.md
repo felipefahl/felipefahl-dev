@@ -26,6 +26,9 @@ Check WCAG AA contrast for every pair before shipping.
 
 - Single column, left-aligned, max ~68ch for text. Generous whitespace.
 - Experience as a timeline: dates in mono on the left, role and outcome on the right.
+- Section labels (small, above a heading) in mono, graphite, sentence case, no uppercase or wide tracking. Skip the label when it would repeat the heading.
+- Mono only for dates, numbers and the stack line, never for words inside a sentence.
+- Hairline rules span the full content width; only the text inside keeps the ~68ch measure.
 - Hairline rules instead of cards; no drop shadows, no rounded "pill" buttons, no gradients.
 - Icons only where a label alone is unclear; text links preferred ("LinkedIn", "GitHub").
 
