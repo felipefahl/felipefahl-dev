@@ -232,6 +232,7 @@ p { margin: 0 0 1em; max-width: var(--measure); }
   flex-wrap: wrap;
   gap: 0.5rem 2rem;
 }
+.links + p { margin-top: 1.5rem; }
 
 /* Blog list */
 .intro--text { padding-bottom: 2rem; }
