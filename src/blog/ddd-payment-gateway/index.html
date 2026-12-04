@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Our first domain model made the payment system barely better · Felipe Fahl Nicolau</title>
+  <meta name="description"
+    content="Two attempts at Domain-Driven Design on a payment gateway: the first took failures from 8% to 6%, the second to 1%. What changed, what got harder, and how we measured." />
+  <link rel="canonical" href="https://felipefahl.dev/blog/ddd-payment-gateway/" />
+  <meta name="color-scheme" content="light dark" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Our first domain model made the payment system barely better" />
+  <meta property="og:description"
+    content="Two attempts at Domain-Driven Design on a payment gateway: failures went from 8% to 6%, then to 1%." />
+  <meta property="og:url" content="https://felipefahl.dev/blog/ddd-payment-gateway/" />
+  <link rel="preload" href="../../fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../../styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "Our first domain model made the payment system barely better",
+    "description": "Two attempts at Domain-Driven Design on a payment gateway: the first took failures from 8% to 6%, the second to 1%.",
+    "datePublished": "2026-12-04",
+    "dateModified": "2026-12-04",
+    "inLanguage": "en",
+    "mainEntityOfPage": "https://felipefahl.dev/blog/ddd-payment-gateway/",
+    "author": {
+      "@type": "Person",
+      "name": "Felipe Fahl Nicolau",
+      "url": "https://felipefahl.dev/about/"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-name" href="../../">felipefahl.dev</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="../../">Home</a>
+        <a href="../../about/">About</a>
+        <a href="../" aria-current="page">Blog</a>
+        <a href="../../#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <article class="post">
+      <header class="post-header">
+        <p class="section-label"><time datetime="2026-12-04">4 Dec 2026</time></p>
+        <h1>Our first domain model made the payment system barely better</h1>
+      </header>
+
+      <div class="prose">
+        <p>
+          The first time we applied Domain-Driven Design to a payment system, the transaction failure rate went
+          from <span class="mono">8%</span> to <span class="mono">6%</span>. A whole new architecture, and most of
+          the problem was still there. The second attempt took it to <span class="mono">1%</span>.
+        </p>
+        <p>The difference between the two was not the pattern. It was who was in the room when we drew the model.</p>
+
+        <h2>The starting point</h2>
+        <p>
+          The company sold courses on its own e-learning platform in Brazil. Payments lived inside that platform:
+          one monolith handled orders, charges and invoices for credit card, boleto (the Brazilian bank slip) and
+          PIX (the central bank's instant payment system).
+        </p>
+        <p>
+          Every new payment method or consumer system meant a new point-to-point integration. We had between
+          <span class="mono">6</span> and <span class="mono">8</span> of them. Average processing time was
+          <span class="mono">5–25 s</span>, and <span class="mono">8%</span> of transactions failed. Connecting a new
+          consumer system took <span class="mono">3–6</span> months.
+        </p>
+        <p>
+          The plan was to move payments out of the monolith into a payment gateway of our own, built in .NET on
+          Azure, with a clean domain model. I was the technical lead and architect.
+        </p>
+
+        <h2>Attempt one: the model we drew</h2>
+        <p>
+          We ran workshops with the technical, product and integration teams, and we came out with three contexts:
+          Orders, Payments and Invoices.
+        </p>
+        <p>
+          It looked right on the whiteboard. In practice it was the monolith's structure with new names. An order
+          was an order, whatever the payment method. A payment was one flow for everything.
+        </p>
+        <p>
+          What was missing were the people who knew how each payment method actually behaves: finance and the
+          business side. Without them we didn't know which rules would show up later, so we didn't leave room for them.
+        </p>
+        <p>The cost showed up in the code:</p>
+        <ul>
+          <li>Aggregates and services with unclear responsibilities, so each payment method ended up as conditionals inside the same flow.</li>
+          <li>No shared language between teams. The same word meant different things in different parts of the code.</li>
+          <li>Integrations still built one by one.</li>
+        </ul>
+        <p>
+          Results after this first version: <span class="mono">5–15 s</span> of processing time,
+          <span class="mono">6%</span> of transactions failing, <span class="mono">5–7</span> external integrations.
+          Better, but far from what we needed, and with a lot of rework ahead.
+        </p>
+
+        <h2>Attempt two: one context per payment method</h2>
+        <p>
+          We went back to the domain, this time with the business side involved, and split the model by how each
+          payment method really works:
+        </p>
+        <ul>
+          <li><strong>Boleto:</strong> its own context, with barcode generation, due date tracking and payment clearance.</li>
+          <li><strong>Credit card:</strong> a separate flow to check the customer's credit limit before the transaction.</li>
+          <li><strong>Recurring card payments:</strong> a flow of their own for subscriptions and monthly charges, with renewals, customer notifications and payment history.</li>
+          <li><strong>PIX:</strong> instant validation, refunds and the integration with the central bank's system.</li>
+        </ul>
+        <p>
+          Consumers didn't need to know any of this. We standardised the gateway's API so every system integrated
+          the same way, whatever the payment method. The gateway became the single layer between the company's
+          products and the payment providers, and it also connected to the invoicing systems.
+        </p>
+
+        <h2>What got harder</h2>
+        <p>Splitting the model did not make everything simpler.</p>
+        <ul>
+          <li><strong>More moving parts.</strong> More order types and payment flows meant more dependencies between them, and more to maintain.</li>
+          <li><strong>Boundaries kept leaking.</strong> Some rules crossed contexts, and we had to revisit them more than once to keep the contexts consistent.</li>
+          <li><strong>Performance.</strong> When one operation involved more than one payment method, the extra calls between services added up. We had to optimise those calls to keep response times low.</li>
+        </ul>
+
+        <h2>Results</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col">Monolith</th>
+                <th scope="col">First model</th>
+                <th scope="col">Second model</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Average processing time</th>
+                <td>5–25 s</td>
+                <td>5–15 s</td>
+                <td>1–3 s</td>
+              </tr>
+              <tr>
+                <th scope="row">Transaction failure rate</th>
+                <td>8%</td>
+                <td>6%</td>
+                <td>1%</td>
+              </tr>
+              <tr>
+                <th scope="row">External integrations</th>
+                <td>6–8</td>
+                <td>5–7</td>
+                <td>2</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Connecting a new consumer system went from <span class="mono">3–6</span> months to about
+          <span class="mono">1</span> month.
+        </p>
+        <p class="muted">
+          How we measured: processing time from production logs in an ELK stack, on the same infrastructure across
+          all phases. Failure rate as the share of attempts that did not succeed. So these numbers compare versions
+          of our own system; they are not a benchmark.
+        </p>
+
+        <h2>What I'd do differently</h2>
+        <ol>
+          <li><strong>Bring the business side in on day one.</strong> We modelled what we knew, and we didn't know enough.</li>
+          <li><strong>Split by behaviour.</strong> "Payment" was too big to be one thing. The useful question was: which payment methods follow different rules?</li>
+          <li><strong>Plan for the cost of the split.</strong> More contexts mean more calls and more boundaries to look after. That cost is worth paying, as long as it is in the plan from the start.</li>
+        </ol>
+      </div>
+
+      <footer class="post-footer">
+        <p class="muted">
+          Based on my MBA final project at USP/Esalq (2025): the impact of Domain-Driven Design when migrating a
+          monolithic payment structure to decentralised APIs.
+        </p>
+        <p><a href="../">More posts</a> &nbsp;·&nbsp; <a href="../../about/">About me</a></p>
+      </footer>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>© 2026 Felipe Fahl Nicolau · Porto, Portugal</p>
+    </div>
+  </footer>
+</body>
+
+</html>
