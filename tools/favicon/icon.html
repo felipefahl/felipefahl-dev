@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Favicon template</title>
+<!--
+  Favicon master, 512x512. Not served: lives outside src/.
+  Variants with ?v=<name>. Export: tools/favicon/export.ps1
+-->
+<style>
+  @font-face { font-family: "Newsreader"; src: url("../../src/fonts/newsreader-latin.woff2") format("woff2"); font-weight: 200 800; }
+  :root { --paper: #F4F1EA; --ink: #1C1B19; --oxide: #A33A24; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 512px; height: 512px; overflow: hidden; background: transparent; }
+  .tile {
+    position: absolute; inset: 0;
+    border-radius: 64px;
+    display: grid; place-items: center;
+  }
+  .f {
+    font-family: "Newsreader", Georgia, serif;
+    font-weight: 600;
+    font-size: 400px;
+    line-height: 1;
+    transform: translate(8px, 2px);
+  }
+  .bar {
+    position: absolute;
+    left: 140px; right: 140px; bottom: 60px;
+    height: 40px;
+  }
+  /* ink tile, paper f, oxide bar */
+  .ink .tile { background: var(--ink); }
+  .ink .f { color: var(--paper); }
+  .ink .bar { background: var(--oxide); }
+  /* paper tile, ink f, oxide bar */
+  .paper .tile { background: var(--paper); box-shadow: inset 0 0 0 14px #D9D3C7; }
+  .paper .f { color: var(--ink); }
+  .paper .bar { background: var(--oxide); }
+</style>
+</head>
+<body>
+  <div class="tile"><span class="f">f</span><span class="bar"></span></div>
+<script>
+  const v = new URLSearchParams(location.search).get("v") || "ink";
+  document.body.className = v;
+</script>
+</body>
+</html>
